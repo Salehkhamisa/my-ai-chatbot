@@ -1,0 +1,4 @@
+# Never upload these to GitHub
+.env
+node_modules/
+.DS_Store

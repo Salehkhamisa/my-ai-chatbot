@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+
+<!-- =============================================
+  CHANGE: Browser tab title
+============================================= -->
+<title>AI Assistant</title>
+
+<!-- =============================================
+  CHANGE: Fonts — swap font names on fonts.google.com
+  Current: Clash Display (headings) + Satoshi (body)
+============================================= -->
+<link href="https://fonts.googleapis.com/css2?family=Clash+Display:wght@400;500;600;700&family=Satoshi:wght@300;400;500;700&display=swap" rel="stylesheet"/>
+
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  /* =============================================
+    CHANGE: Main color palette — edit these to restyle everything at once
+
+    --ink        = page background (very dark)
+    --a1         = accent color 1 (used for buttons, chips) — currently yellow-green
+    --a2         = accent color 2 (used for online dot, gradients) — currently teal
+    --a3         = accent color 3 (used for user bubbles, avatar) — currently purple
+
+    Example for a blue theme:
+      --a1: #3b82f6;
+      --a2: #06b6d4;
+      --a3: #6366f1;
+  ============================================= */
+  --ink:     #080810;
+  --a1:      #e8ff57;
+  --a2:      #00e5a0;
+  --a3:      #7b6cff;
+
+  /* These control glass surfaces — usually leave these alone */
+  --glass:   rgba(255,255,255,0.04);
+  --glass2:  rgba(255,255,255,0.07);
+  --border:  rgba(255,255,255,0.08);
+  --border2: rgba(255,255,255,0.14);
+  --text:    #f4f4f6;
+  --muted:   rgba(244,244,246,0.45);
+  --muted2:  rgba(244,244,246,0.25);
+}
+
+html, body { height: 100%; overflow: hidden; }
+
+body {
+  /* CHANGE: body font — match the Google Fonts name above */
+  font-family: 'Satoshi', sans-serif;
+  background: var(--ink);
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* =============================================
+  Animated background orbs
+  CHANGE: rgba colors inside radial-gradient to shift the glow colors
+  CHANGE: width/height to make orbs bigger or smaller
+============================================= */
+.orb { position: fixed; border-radius: 50%; filter: blur(80px); pointer-events: none; z-index: 0; }
+.orb1 { width: 500px; height: 500px; background: radial-gradient(circle, rgba(123,108,255,0.18), transparent 70%); top: -100px; left: -100px; animation: d1 12s ease-in-out infinite alternate; }
+.orb2 { width: 400px; height: 400px; background: radial-gradient(circle, rgba(0,229,160,0.12), transparent 70%); bottom: -80px; right: -80px; animation: d2 10s ease-in-out infinite alternate; }
+.orb3 { width: 300px; height: 300px; background: radial-gradient(circle, rgba(232,255,87,0.07), transparent 70%); top: 40%; left: 40%; animation: d3 14s ease-in-out infinite alternate; }
+@keyframes d1 { to { transform: translate(60px, 40px); } }
+@keyframes d2 { to { transform: translate(-40px, -60px); } }
+@keyframes d3 { to { transform: translate(-30px, 50px); } }
+
+/* Subtle grain texture — CHANGE opacity to 0 to remove it */
+body::after {
+  content: '';
+  position: fixed; inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+  pointer-events: none; z-index: 1; opacity: 0.4;
+}
+
+/* =============================================
+  Main chat window card
+  CHANGE: max-width to make it wider/narrower (default 480px)
+  CHANGE: max-height to make it taller/shorter (default 780px)
+  CHANGE: border-radius to make corners more/less rounded (default 28px)
+============================================= */
+.shell {
+  position: relative; z-index: 2;
+  width: 100%; max-width: 480px;
+  height: 100vh; max-height: 780px;
+  display: flex; flex-direction: column;
+  background: rgba(12,12,20,0.88);
+  backdrop-filter: blur(24px);
+  border: 1px solid var(--border2);
+  border-radius: 28px;
+  overflow: hidden;
+  box-shadow: 0 0 0 1px rgba(255,255,255,0.03), 0 50px 100px rgba(0,0,0,0.7), inset 0 1px 0 rgba(255,255,255,0.07);
+}
+
+/* ── HEADER ── */
+.hd {
+  padding: 18px 22px 16px;
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; gap: 14px;
+  background: rgba(255,255,255,0.02);
+  flex-shrink: 0;
+}
+
+/* CHANGE: Header icon gradient — edit the two colors in linear-gradient */
+.hd-icon {
+  width: 44px; height: 44px; border-radius: 14px;
+  background: linear-gradient(135deg, #7b6cff, #00e5a0);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 20px; flex-shrink: 0;
+  box-shadow: 0 8px 24px rgba(123,108,255,0.4);
+}
+
+.hd-name { font-family: 'Clash Display', sans-serif; font-size: 16px; font-weight: 600; letter-spacing: -0.3px; }
+.hd-status { font-size: 12px; color: var(--muted); margin-top: 2px; display: flex; align-items: center; gap: 6px; }
+
+/* Online pulse dot — CHANGE background to change dot color */
+.pulse { width: 7px; height: 7px; border-radius: 50%; background: var(--a2); position: relative; flex-shrink: 0; }
+.pulse::after { content: ''; position: absolute; inset: -3px; border-radius: 50%; background: var(--a2); animation: ping 2s ease-out infinite; opacity: 0; }
+@keyframes ping { 0% { transform: scale(1); opacity: .6; } 100% { transform: scale(2.2); opacity: 0; } }
+
+.hd-actions { margin-left: auto; display: flex; gap: 8px; }
+.hd-btn { width: 34px; height: 34px; border-radius: 10px; background: var(--glass); border: 1px solid var(--border); color: var(--muted); cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 15px; transition: all .2s; }
+.hd-btn:hover { background: var(--glass2); color: var(--text); }
+
+/* ── SETUP SCREEN ── */
+.setup { flex: 1; overflow-y: auto; padding: 28px 24px; display: flex; flex-direction: column; gap: 20px; }
+
+/* CHANGE: Setup hero card gradient — edit the rgba values */
+.setup-hero {
+  padding: 24px; border-radius: 20px;
+  background: linear-gradient(135deg, rgba(123,108,255,0.12), rgba(0,229,160,0.08));
+  border: 1px solid rgba(123,108,255,0.2);
+  text-align: center;
+}
+.setup-hero .icon { font-size: 36px; margin-bottom: 12px; }
+
+/* CHANGE: Setup hero heading gradient text — edit the two colors */
+.setup-hero h1 {
+  font-family: 'Clash Display', sans-serif;
+  font-size: 24px; font-weight: 700; letter-spacing: -.5px;
+  background: linear-gradient(90deg, #fff 40%, var(--a2));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+}
+.setup-hero p { font-size: 13px; color: var(--muted); margin-top: 8px; line-height: 1.6; }
+
+.field { display: flex; flex-direction: column; gap: 8px; }
+.field label { font-size: 11px; font-weight: 500; letter-spacing: 1px; text-transform: uppercase; color: var(--muted); }
+.field input, .field textarea { padding: 13px 16px; background: var(--glass); border: 1px solid var(--border); border-radius: 14px; color: var(--text); font-family: 'Satoshi', sans-serif; font-size: 14px; outline: none; transition: border-color .2s, background .2s; resize: none; }
+.field input:focus, .field textarea:focus { border-color: rgba(123,108,255,.5); background: rgba(123,108,255,.06); }
+.field input::placeholder, .field textarea::placeholder { color: var(--muted2); }
+
+/* CHANGE: Launch button color — edit background (default yellow-green)
+   Also edit color: if bg is dark use #fff, if bg is light use #080810 */
+.launch-btn {
+  padding: 16px; border-radius: 16px;
+  background: var(--a1);
+  border: none; cursor: pointer;
+  font-family: 'Clash Display', sans-serif;
+  font-size: 16px; font-weight: 600;
+  color: #080810;  /* CHANGE: button text color */
+  letter-spacing: -.3px;
+  transition: transform .15s, box-shadow .15s;
+  box-shadow: 0 8px 32px rgba(232,255,87,.25);
+}
+.launch-btn:hover { transform: translateY(-2px); box-shadow: 0 12px 40px rgba(232,255,87,.35); }
+.launch-btn:active { transform: scale(.98); }
+
+/* ── CHAT MESSAGES ── */
+.chat { flex: 1; overflow-y: auto; padding: 20px 16px; display: flex; flex-direction: column; gap: 16px; scroll-behavior: smooth; }
+.chat::-webkit-scrollbar { width: 3px; }
+.chat::-webkit-scrollbar-track { background: transparent; }
+.chat::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+/* Message animation — CHANGE duration (0.3s) to make it faster/slower */
+.msg-row { display: flex; gap: 10px; align-items: flex-end; animation: msgIn .3s cubic-bezier(.34,1.56,.64,1); }
+@keyframes msgIn { from { opacity: 0; transform: translateY(12px) scale(.96); } to { opacity: 1; transform: none; } }
+.msg-row.user { flex-direction: row-reverse; }
+
+/* Bot avatar icon — CHANGE gradient colors or swap the ✦ emoji in HTML */
+.av {
+  width: 32px; height: 32px; border-radius: 11px; flex-shrink: 0;
+  background: linear-gradient(135deg, var(--a3), var(--a2));
+  display: flex; align-items: center; justify-content: center;
+  font-size: 15px; margin-bottom: 2px;
+  box-shadow: 0 4px 12px rgba(123,108,255,.3);
+}
+
+.bub { max-width: 75%; padding: 12px 16px; font-size: 14px; line-height: 1.6; }
+
+/* Bot message bubble */
+.msg-row.bot .bub {
+  background: rgba(255,255,255,.05);
+  border: 1px solid var(--border);
+  border-radius: 18px 18px 18px 5px;
+  backdrop-filter: blur(8px);
+}
+
+/* User message bubble — CHANGE gradient colors */
+.msg-row.user .bub {
+  background: linear-gradient(135deg, rgba(123,108,255,.3), rgba(123,108,255,.15));
+  border: 1px solid rgba(123,108,255,.3);
+  border-radius: 18px 18px 5px 18px;
+  color: #fff;
+}
+
+/* Quick reply chips under bot messages — CHANGE border/color to match your accent */
+.chips { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 12px; }
+.chip {
+  padding: 7px 14px; border-radius: 20px; font-size: 12px;
+  border: 1px solid rgba(232,255,87,.25);
+  color: var(--a1);
+  background: rgba(232,255,87,.05);
+  cursor: pointer; font-family: 'Satoshi', sans-serif; transition: all .15s;
+}
+.chip:hover { background: rgba(232,255,87,.12); border-color: var(--a1); transform: translateY(-1px); }
+
+/* Typing indicator dots */
+.typing-dots { display: flex; gap: 5px; padding: 4px 2px; align-items: center; }
+.typing-dots span { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); animation: bob 1.4s infinite; }
+.typing-dots span:nth-child(2) { animation-delay: .15s; }
+.typing-dots span:nth-child(3) { animation-delay: .3s; }
+@keyframes bob { 0%,60%,100% { transform: translateY(0); opacity: .4; } 30% { transform: translateY(-6px); opacity: 1; } }
+
+/* Date divider line */
+.divider { display: flex; align-items: center; gap: 10px; font-size: 11px; color: var(--muted2); margin: 4px 0; }
+.divider::before, .divider::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+/* ── INPUT BAR ── */
+.inp-row { padding: 12px 16px 18px; border-top: 1px solid var(--border); display: flex; gap: 10px; align-items: flex-end; background: rgba(0,0,0,.2); flex-shrink: 0; }
+.inp-wrap { flex: 1; display: flex; align-items: center; background: var(--glass2); border: 1px solid var(--border2); border-radius: 16px; padding: 0 14px; transition: border-color .2s; }
+.inp-wrap:focus-within { border-color: rgba(123,108,255,.4); }
+.inp-wrap input { flex: 1; padding: 13px 0; background: transparent; border: none; outline: none; color: var(--text); font-family: 'Satoshi', sans-serif; font-size: 14px; }
+.inp-wrap input::placeholder { color: var(--muted2); }
+
+/* Send button — CHANGE background to change button color */
+.send {
+  width: 46px; height: 46px; border-radius: 14px;
+  background: var(--a1);  /* CHANGE: send button color */
+  border: none; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0; color: #080810;  /* CHANGE: icon color */
+  transition: transform .15s, box-shadow .15s;
+  box-shadow: 0 4px 16px rgba(232,255,87,.3);
+}
+.send:hover { transform: scale(1.07); box-shadow: 0 6px 24px rgba(232,255,87,.45); }
+.send:active { transform: scale(.95); }
+.send:disabled { opacity: .35; cursor: not-allowed; transform: none; box-shadow: none; }
+
+.hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<!-- Background orbs — CHANGE colors inline here too if needed -->
+<div class="orb orb1"></div>
+<div class="orb orb2"></div>
+<div class="orb orb3"></div>
+
+<div class="shell">
+
+  <!-- =============================================
+    HEADER
+    CHANGE: ✦ to any emoji you want as the logo icon
+    CHANGE: "AI Assistant" as the default tab name (gets overwritten on launch)
+    CHANGE: "Ready to configure" as the default status text
+  ============================================= -->
+  <div class="hd">
+    <div class="hd-icon">✦</div>
+    <div>
+      <div class="hd-name" id="hd-name">AI Assistant</div>
+      <div class="hd-status">
+        <span class="pulse"></span>
+        <span id="hd-sub">Ready to configure</span>
+      </div>
+    </div>
+    <div class="hd-actions">
+      <button class="hd-btn" title="New chat" onclick="resetChat()">↺</button>
+    </div>
+  </div>
+
+  <!-- =============================================
+    SETUP SCREEN
+    CHANGE: the icon emoji (✦), heading text, and paragraph text
+    CHANGE: label text and placeholder text for each field
+    CHANGE: button label "Launch agent →"
+  ============================================= -->
+  <div class="setup" id="setup">
+    <div class="setup-hero">
+      <div class="icon">✦</div>
+      <h1>Configure your AI agent</h1>
+      <p>Personalize the assistant for your business and launch your live demo in seconds.</p>
+    </div>
+
+    <div class="field">
+      <label>Business name</label>
+      <input id="biz-name" type="text" placeholder="e.g. Nova Studio"/>
+    </div>
+
+    <div class="field">
+      <label>Type of business</label>
+      <input id="biz-type" type="text" placeholder="e.g. Digital marketing agency"/>
+    </div>
+
+    <div class="field">
+      <label>Services &amp; pricing (brief)</label>
+      <textarea id="biz-info" rows="3" placeholder="e.g. We offer logo design, branding, and web design. Packages start from $199."></textarea>
+    </div>
+
+    <button class="launch-btn" onclick="launch()">Launch agent →</button>
+  </div>
+
+  <!-- Chat messages go here (shown after setup) -->
+  <div class="chat hidden" id="chat"></div>
+
+  <!-- =============================================
+    INPUT BAR
+    CHANGE: placeholder text "Ask me anything…"
+  ============================================= -->
+  <div class="inp-row hidden" id="inp-row">
+    <div class="inp-wrap">
+      <input id="msg" type="text" placeholder="Ask me anything…" onkeydown="if(event.key==='Enter')send()"/>
+    </div>
+    <button class="send" id="send-btn" onclick="send()">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <line x1="22" y1="2" x2="11" y2="13"/>
+        <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+      </svg>
+    </button>
+  </div>
+
+</div>
+
+<script>
+let history = [], bName = '', bType = '', bInfo = '';
+
+// =============================================
+// CHANGE: The greeting message the bot sends when chat starts
+// CHANGE: The quick-reply chip labels (l:) and what they send (t:)
+// =============================================
+function launch() {
+  bName = document.getElementById('biz-name').value.trim() || 'Our Business';
+  bType = document.getElementById('biz-type').value.trim() || 'general business';
+  bInfo = document.getElementById('biz-info').value.trim();
+
+  document.getElementById('hd-name').textContent = bName;
+  document.getElementById('hd-sub').textContent = 'Always here to help';  // CHANGE: status text after launch
+  document.getElementById('setup').classList.add('hidden');
+  document.getElementById('chat').classList.remove('hidden');
+  document.getElementById('inp-row').classList.remove('hidden');
+
+  addDivider('Today');
+
+  // CHANGE: Opening greeting message below
+  botMsg(
+    `Hey there 👋 I'm the AI assistant for <strong>${bName}</strong>. Ask me anything about our services, pricing, or how to get started.`,
+    [
+      { l: 'What do you offer?', t: 'What services do you offer?' },  // CHANGE chip text
+      { l: 'Pricing',            t: 'What are your prices?' },
+      { l: 'Book a call',        t: "I'd like to book a discovery call" },
+      { l: 'Get started',        t: 'I want to get started now' }
+    ]
+  );
+
+  document.getElementById('msg').focus();
+}
+
+// =============================================
+// CHANGE: Smart chips — edit what chips appear based on keywords
+// Add new keyword groups by copying an if() block
+// =============================================
+function smartChips(text) {
+  const t = text.toLowerCase();
+  if (t.includes('book') || t.includes('call') || t.includes('appointment'))
+    return [{ l: 'Yes, book me in!', t: 'Yes, book me in!' }, { l: 'Tell me more first', t: 'Tell me more first' }];
+  if (t.includes('price') || t.includes('cost') || t.includes('package'))
+    return [{ l: 'Starter option', t: 'Tell me about the starter option' }, { l: 'Custom quote', t: 'I need a custom quote' }];
+  if (t.includes('service') || t.includes('offer'))
+    return [{ l: 'How does it work?', t: 'How does it work?' }, { l: 'See examples', t: 'Can I see some examples?' }];
+  // Default chips shown for any other message
+  return [{ l: 'Tell me more', t: 'Tell me more about that' }, { l: 'Get started', t: 'I want to get started now' }];
+}
+
+// =============================================
+// CHANGE: The reset chat greeting message below
+// =============================================
+function resetChat() {
+  if (!history.length) return;
+  if (!confirm('Start a new conversation?')) return;
+  history = [];
+  document.getElementById('chat').innerHTML = '';
+  addDivider('New session');
+  botMsg(
+    `Welcome back! How can I help you with <strong>${bName}</strong> today?`,
+    [
+      { l: 'Services', t: 'What services do you offer?' },
+      { l: 'Pricing',  t: 'What are your prices?' },
+      { l: 'Book a call', t: 'Book a discovery call' }
+    ]
+  );
+}
+
+// ── Internal functions — no need to change these ──
+
+function addDivider(label) {
+  const c = document.getElementById('chat');
+  const d = document.createElement('div');
+  d.className = 'divider'; d.textContent = label;
+  c.appendChild(d);
+}
+
+function botMsg(html, chips) {
+  const c = document.getElementById('chat');
+  const row = document.createElement('div');
+  row.className = 'msg-row bot';
+  const ch = chips
+    ? `<div class="chips">${chips.map(x => `<button class="chip" onclick="sendChip('${x.t}')">${x.l}</button>`).join('')}</div>`
+    : '';
+  // CHANGE: the ✦ inside the avatar div to any emoji
+  row.innerHTML = `<div class="av">✦</div><div class="bub">${html}${ch}</div>`;
+  c.appendChild(row); c.scrollTop = c.scrollHeight;
+}
+
+function userMsg(text) {
+  const c = document.getElementById('chat');
+  const row = document.createElement('div');
+  row.className = 'msg-row user';
+  row.innerHTML = `<div class="bub">${text}</div>`;
+  c.appendChild(row); c.scrollTop = c.scrollHeight;
+}
+
+function showTyping() {
+  const c = document.getElementById('chat');
+  const row = document.createElement('div');
+  row.className = 'msg-row bot'; row.id = 'typing';
+  row.innerHTML = `<div class="av">✦</div><div class="bub"><div class="typing-dots"><span></span><span></span><span></span></div></div>`;
+  c.appendChild(row); c.scrollTop = c.scrollHeight;
+}
+function hideTyping() { const t = document.getElementById('typing'); if (t) t.remove(); }
+
+async function send() {
+  const inp = document.getElementById('msg');
+  const btn = document.getElementById('send-btn');
+  const text = inp.value.trim();
+  if (!text) return;
+  inp.value = ''; btn.disabled = true;
+  userMsg(text);
+  history.push({ role: 'user', content: text });
+  showTyping();
+  try {
+    const res = await fetch('/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        messages: history,
+        businessName: bName,
+        businessType: bType + (bInfo ? '. Details: ' + bInfo : '')
+      })
+    });
+    const data = await res.json();
+    hideTyping();
+    if (data.reply) {
+      history.push({ role: 'assistant', content: data.reply });
+      botMsg(data.reply.replace(/\n/g, '<br>'), smartChips(data.reply + text));
+    } else {
+      botMsg('Something went wrong — please try again.');
+    }
+  } catch (e) {
+    hideTyping();
+    botMsg("Could not reach the server. Make sure it's running with <code>npm start</code>");
+  }
+  btn.disabled = false; inp.focus();
+}
+
+function sendChip(t) { document.getElementById('msg').value = t; send(); }
+</script>
+</body>
+</html>
